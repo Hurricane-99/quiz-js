@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Quiz JS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #667eea;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+
+            display: -webkit-box;
+            display: -ms-flexbox;
+            display: flex;
+
+            -webkit-box-align: center;
+            -ms-flex-align: center;
+            align-items: center;
+
+            -webkit-box-pack: center;
+            -ms-flex-pack: center;
+            justify-content: center;
+
+            padding: 12px;
+            padding-bottom: constant(safe-area-inset-bottom);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .quiz {
+            background: #fff;
+            width: 100%;
+            max-width: 420px;
+            padding: 18px;
+            border-radius: 16px;
+
+            box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+        }
+
+        .progress {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 8px;
+        }
+
+        .question {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+
+        .answers button {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border: 2px solid #ddd;
+            background: #f8f8f8;
+            font-size: 16px;
+            cursor: pointer;
+
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .answers button.correct {
+            background: #c9f7cf;
+            border-color: #2ecc71;
+        }
+
+        .answers button.wrong {
+            background: #f7c9c9;
+            border-color: #e74c3c;
+        }
+
+        .answers button:disabled {
+            opacity: 0.9;
+        }
+
+        .next-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: #667eea;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .result {
+            text-align: center;
+        }
+
+        .result h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="quiz">
+    <div class="progress" id="progress"></div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <button class="next-btn" id="nextBtn" style="display:none">
+        Следующий вопрос
+    </button>
+</div>
+
+<script>
+    const quizData = [
+        {
+            question: "На уровне какого шейного позвонка, глотка переходит в пищевод?",
+            answers: ["6", "8", "7", "1"],
+            correct: 0
+        },
+        {
+            question: "Длина глотки у взрослого человека",
+            answers: ["8 см", "10-12 см", "12-15 см", "20см"],
+            correct: 2
+        },
+        {
+            question: "Что располагается возле глоточного отверстия слуховой трубы на правой и левой стенках глотки?",
+            answers: ["свод глотки", "трубная миндалина", "трубный валик", "глоточный карман"],
+            correct: 1
+        },
+        {
+            question: "Из скольки слоёв состоит стенка пищевода?",
+            answers: ["3", "2", "5", "4"],
+            correct: 3
+        },
+        {
+            question: "Tunica mucisa перевод",
+            answers: ["мышечная оболочка", "слизистая оболочка", "под слизистая оболочка", "эпителиальная оболочка"],
+            correct: 1
+        },
+        {
+            question: "Что покрывает пищевод снаружи?",
+            answers: ["лимфатические узлы", "кровеносные сосуды", "мышцы", "адвентиция"],
+            correct: 3
+        },
+        {
+            question: "Каким эпителием покрыта слизистая оболочка желудка?",
+            answers: ["однослойный кубический эпителий", "однослойный цилиндрический эпителий", "переходной эпителий", "плоский эпителий"],
+            correct: 1
+        },
+        {
+            question: "Перешейки скольких желез открываются в желудочную ямку?",
+            answers: ["3", "2", "4-5", "5-6"],
+            correct: 2
+        },
+        {
+            question: "Перевод tunica muscularis",
+            answers: ["эпителиальная оболочка", "под слизистая оболочка", "слизистая оболочка", "мышечная оболочка"],
+            correct: 3
+        },
+        {
+            question: "Какой отдел пищеварительного тракта расположен между желудком и толстой кишкой?",
+            answers: ["тонкая кишка", "селезёнка", "печень", "пищевод"],
+            correct: 0
+        },
+    ];
+
+    let current = 0;
+    let correct = 0;
+    let wrong = 0;
+
+    const questionEl = document.getElementById("question");
+    const answersEl = document.getElementById("answers");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressEl = document.getElementById("progress");
+
+    function loadQuestion() {
+        answersEl.innerHTML = "";
+        nextBtn.style.display = "none";
+
+        progressEl.textContent = `Вопрос ${current + 1} из ${quizData.length}`;
+        questionEl.textContent = quizData[current].question;
+
+        quizData[current].answers.forEach((text, index) => {
+            const btn = document.createElement("button");
+            btn.textContent = text;
+
+            btn.onclick = () => selectAnswer(btn, index);
+            answersEl.appendChild(btn);
+        });
+    }
+
+    function selectAnswer(button, index) {
+        const buttons = answersEl.querySelectorAll("button");
+        buttons.forEach(b => b.disabled = true);
+
+        if (index === quizData[current].correct) {
+            button.classList.add("correct");
+            correct++;
+        } else {
+            button.classList.add("wrong");
+            buttons[quizData[current].correct].classList.add("correct");
+            wrong++;
+        }
+
+        nextBtn.style.display = "block";
+    }
+
+    nextBtn.onclick = () => {
+        current++;
+        current < quizData.length ? loadQuestion() : showResult();
+    };
+
+    function showResult() {
+        document.querySelector(".quiz").innerHTML = `
+        <div class="result">
+            <h2>Готово 🎉</h2>
+            <p>✅ Правильных: <b>${correct}</b></p>
+            <p>❌ Неправильных: <b>${wrong}</b></p>
+        </div>
+    `;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
